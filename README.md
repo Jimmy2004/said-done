@@ -44,28 +44,34 @@ said-done 是一个本地运行的 MCP 服务：它读取你的语音转写文�
 
 ## 工作流程
 
-```text
-手动输入 / 文件夹 / 转写 MCP 服务 / 第三方转写源插件
-                    │
-                转写片段
-                    │
-          SQLite 存储 + 心跳攒批
-                    │
-          筛选模型判断 + 严格校验
-                    │
-          审计记录 → 去重 → 任务状态机
-                    │
-          预检 → 任务工作区 → 执行环境
-                    │                  ▲
-               产物校验           宿主认领 / 完成
-                    │
-             执行结果 + 审计
+```mermaid
+flowchart LR
+    Daemon["常驻调度：said-done run<br/>独立的后台进程"]
+    Config["config.json + 系统钥匙串<br/>机密单独存放"]
+    HostApp["MCP 宿主"]
+    Svc["said-done MCP 服务"]
+    Claim["宿主认领 / 完成"]
 
-MCP 宿主 ⇄ stdio 工具 / guide://setup 引导 / setup 提示词
-                    │
-    config.json + 系统钥匙串（机密单独存放）
+    Src["转写来源<br/>手动输入 · 文件夹<br/>转写 MCP 服务 · 第三方插件"]
+    Frag["转写片段"]
+    Store[("SQLite 存储<br/>心跳攒批")]
+    Screen["筛选模型判断<br/>严格校验"]
+    Core["审计记录 → 去重<br/>任务状态机"]
+    Exec["预检 → 任务工作区<br/>执行环境"]
+    Verify["产物校验"]
+    Done["执行结果 + 审计"]
 
-常驻调度：said-done run（独立的后台进程）
+    Src --> Frag --> Store --> Screen --> Core --> Exec --> Verify --> Done
+    Daemon -.-> Store
+    HostApp <-->|"stdio 工具 · guide://setup 引导<br/>setup 提示词"| Svc
+    Config -.-> Svc
+    Svc -.-> Core
+    Claim -->|"认领 / 完成"| Exec
+
+    classDef main fill:#e3f2fd,stroke:#42a5f5,color:#0d47a1
+    classDef side fill:#f3e5f5,stroke:#ab47bc,color:#4a148c
+    class Src,Frag,Store,Screen,Core,Exec,Verify,Done main
+    class Claim,Daemon,HostApp,Svc,Config side
 ```
 
 ## 快速开始
